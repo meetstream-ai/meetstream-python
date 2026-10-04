@@ -12,9 +12,10 @@ from .integrations import (
 )
 from .mia import AsyncMia, Mia
 from .transcripts import AsyncTranscripts, Transcripts
+from .zoom_rtms import AsyncMeetingDirectConnect, AsyncZoomApps, MeetingDirectConnect, ZoomApps
 
 __all__ = [
     "Bots", "AsyncBots", "Transcripts", "AsyncTranscripts", "Calendar", "AsyncCalendar",
     "Mia", "AsyncMia", "GoogleLogins", "AsyncGoogleLogins", "TeamsLogins", "AsyncTeamsLogins", "Zoom", "AsyncZoom",
-    "Storage", "AsyncStorage",
+    "Storage", "AsyncStorage", "ZoomApps", "AsyncZoomApps", "MeetingDirectConnect", "AsyncMeetingDirectConnect",
 ]

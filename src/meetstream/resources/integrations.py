@@ -129,9 +129,11 @@ class Zoom:
     """Zoom OAuth connections.
 
     .. deprecated:: 1.1.0
-        These ``/zoom/oauth/*`` endpoints were removed from the MeetStream API
-        reference. For authenticated Zoom joins, pass ``zoom={"zak_url": ...}``
-        or ``zoom={"obf_url": ...}`` to ``bots.create`` instead. Kept for
+        The ``/zoom/oauth/authorize-url`` and ``/zoom/oauth/connections``
+        endpoints were removed from the MeetStream API reference. For
+        authenticated Zoom joins, pass ``zoom={"zak_url": ...}`` or
+        ``zoom={"obf_url": ...}`` to ``bots.create`` instead. To register a Zoom
+        app for Zoom RTMS (botless recording), use ``zoom_apps``. Kept for
         backwards compatibility.
     """
 

@@ -27,6 +27,7 @@ from meetstream import (
     is_terminal,
     stop_reason,
     parse_webhook,
+    rtms_signature,
     verify_webhook_signature,
 )
 
@@ -281,6 +282,95 @@ def test_create_bot_passes_teams_block_through_unchanged():
     assert json.loads(calls[0].content)["teams"] == teams
 
 
+# ------------------------------------------------------------ zoom rtms ---
+
+RTMS_SETTINGS = {
+    "enabled": True,
+    "video_required": True,
+    "callback_url": "https://customer.example/meetstream",
+    "recording_config": {"transcript": {"provider": {"meeting_captions": {}}}},
+}
+ZOOM_RTMS = {
+    "meeting_uuid": "MauI4DCPSd+rqZ3Qcpir1w==",
+    "rtms_stream_id": "3f2d5136d6c14c8b8330cf336fde2df2",
+    "server_urls": "wss://zoomsjc144-195-19-81zssgw.sjc.zoom.us:443",
+    "signature": "abc123",
+}
+MDC_OPTIONS = {
+    "bot_name": "Acme Notes",
+    "callback_url": "https://customer.example/meetstream",
+    "custom_attributes": {"tenant": "acme"},
+    "recording_config": {"transcript": {"provider": {"meeting_captions": {}}}},
+    "live_transcription_required": {"webhook_url": "https://customer.example/live"},
+    "live_audio_required": {"websocket_url": "wss://customer.example/audio"},
+    "live_video_required": {"websocket_url": "wss://customer.example/video"},
+    "video_required": True,
+    "video_separate_streams": False,
+    "automatic_leave": {"in_call_recording_timeout": 14400},
+}
+
+
+def test_zoom_apps_all_methods():
+    client, calls = make_client({"body": {}})
+    z = client.zoom_apps
+    z.list()
+    z.create("cid", "csecret", webhook_secret="whsecret", label="Acme RTMS", kind="account_level", rtms=RTMS_SETTINGS)
+    z.create("cid", "csecret")
+    z.get("zoa_1")
+    z.update("zoa_1", rtms={"enabled": False})
+    z.delete("zoa_1")
+    assert [_req(c) for c in calls] == [
+        ("GET", "/zoom/oauth/apps", {}, None),
+        ("POST", "/zoom/oauth/apps", {}, {"client_id": "cid", "client_secret": "csecret", "label": "Acme RTMS",
+                                          "kind": "account_level", "webhook_secret": "whsecret", "rtms": RTMS_SETTINGS}),
+        ("POST", "/zoom/oauth/apps", {}, {"client_id": "cid", "client_secret": "csecret", "label": "", "kind": "user_level"}),
+        ("GET", "/zoom/oauth/apps/zoa_1", {}, None),
+        ("PATCH", "/zoom/oauth/apps/zoa_1", {}, {"rtms": {"enabled": False}}),
+        ("DELETE", "/zoom/oauth/apps/zoa_1", {}, None),
+    ]
+
+
+def test_meeting_direct_connect_all_methods():
+    client, calls = make_client({"status": 201, "body": {"id": "s1", "bot_id": "s1", "platform": "ZoomRTMS"}})
+    m = client.meeting_direct_connect
+    session = m.create(ZOOM_RTMS, **MDC_OPTIONS)
+    m.create(ZOOM_RTMS)
+    m.get("s1")
+    m.leave("s1")
+    assert session["platform"] == "ZoomRTMS"
+    assert [_req(c) for c in calls] == [
+        ("POST", "/meeting_direct_connect", {}, {"zoom_rtms": ZOOM_RTMS, **MDC_OPTIONS}),
+        ("POST", "/meeting_direct_connect", {}, {"zoom_rtms": ZOOM_RTMS}),
+        ("GET", "/meeting_direct_connect/s1", {}, None),
+        ("POST", "/meeting_direct_connect/s1/leave", {}, None),
+    ]
+
+
+def test_meeting_direct_connect_rejects_unknown_option():
+    client, _ = make_client({"body": {}})
+    with pytest.raises(TypeError):
+        client.meeting_direct_connect.create(ZOOM_RTMS, meeting_link="https://zoom.us/j/1")
+
+
+def test_meeting_direct_connect_duplicate_stream_raises_conflict_with_existing_id():
+    client, _ = make_client({"status": 409, "body": {"message": "Session already active", "id": "s1"}})
+    with pytest.raises(ConflictError) as exc:
+        client.meeting_direct_connect.create(ZOOM_RTMS)
+    assert exc.value.body["id"] == "s1"
+
+
+def test_rtms_signature_matches_zoom_hmac_vector():
+    args = ("test-client-id", "test-client-secret", "MauI4DCPSd+rqZ3Qcpir1w==", "3f2d5136d6c14c8b8330cf336fde2df2")
+    expected = hmac.new(
+        b"test-client-secret",
+        b"test-client-id,MauI4DCPSd+rqZ3Qcpir1w==,3f2d5136d6c14c8b8330cf336fde2df2",
+        hashlib.sha256,
+    ).hexdigest()
+    assert rtms_signature(*args) == expected
+    assert rtms_signature(*args) == "7b5951df1a896226935d30f708ac8b62c33e58e19b90609feb41a80380b6f55d"
+    assert rtms_signature(*args) == rtms_signature(*args).lower()
+
+
 # --------------------------------------------------------------- async ----
 
 async def test_async_client_works():
@@ -330,6 +420,39 @@ async def test_async_google_logins_list_domain():
     client, calls = make_async_client({"body": {}})
     await client.google_logins.list("acme.com")
     assert dict(calls[0].url.params) == {"domain": "acme.com"}
+    await client.aclose()
+
+
+async def test_async_zoom_apps_all_methods():
+    client, calls = make_async_client({"body": {}})
+    z = client.zoom_apps
+    await z.list()
+    await z.create("cid", "csecret", webhook_secret="whsecret", label="Acme RTMS", rtms=RTMS_SETTINGS)
+    await z.get("zoa_1")
+    await z.update("zoa_1", rtms=RTMS_SETTINGS)
+    await z.delete("zoa_1")
+    assert [_req(c) for c in calls] == [
+        ("GET", "/zoom/oauth/apps", {}, None),
+        ("POST", "/zoom/oauth/apps", {}, {"client_id": "cid", "client_secret": "csecret", "label": "Acme RTMS",
+                                          "kind": "user_level", "webhook_secret": "whsecret", "rtms": RTMS_SETTINGS}),
+        ("GET", "/zoom/oauth/apps/zoa_1", {}, None),
+        ("PATCH", "/zoom/oauth/apps/zoa_1", {}, {"rtms": RTMS_SETTINGS}),
+        ("DELETE", "/zoom/oauth/apps/zoa_1", {}, None),
+    ]
+    await client.aclose()
+
+
+async def test_async_meeting_direct_connect_all_methods():
+    client, calls = make_async_client({"status": 201, "body": {"id": "s1"}})
+    m = client.meeting_direct_connect
+    await m.create(ZOOM_RTMS, **MDC_OPTIONS)
+    await m.get("s1")
+    await m.leave("s1")
+    assert [_req(c) for c in calls] == [
+        ("POST", "/meeting_direct_connect", {}, {"zoom_rtms": ZOOM_RTMS, **MDC_OPTIONS}),
+        ("GET", "/meeting_direct_connect/s1", {}, None),
+        ("POST", "/meeting_direct_connect/s1/leave", {}, None),
+    ]
     await client.aclose()
 
 

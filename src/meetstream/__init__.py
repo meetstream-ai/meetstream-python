@@ -47,19 +47,31 @@ from .resources import (
     AsyncBots,
     AsyncCalendar,
     AsyncGoogleLogins,
+    AsyncMeetingDirectConnect,
     AsyncMia,
     AsyncStorage,
     AsyncTeamsLogins,
     AsyncTranscripts,
     AsyncZoom,
+    AsyncZoomApps,
     Bots,
     Calendar,
     GoogleLogins,
+    MeetingDirectConnect,
     Mia,
     Storage,
     TeamsLogins,
     Transcripts,
     Zoom,
+    ZoomApps,
+)
+from .resources.zoom_rtms import (
+    MeetingDirectConnectSession,
+    ZoomApp,
+    ZoomAppList,
+    ZoomAppRtmsSettings,
+    ZoomRtmsStream,
+    rtms_signature,
 )
 from .webhooks import describe_stop, is_terminal, parse_webhook, stop_reason, verify_webhook_signature
 
@@ -71,6 +83,8 @@ __all__ = [
     "AuthenticationError", "PermissionError", "NotFoundError", "ConflictError",
     "RateLimitError", "ServerError", "NotReadyError",
     "verify_webhook_signature", "parse_webhook", "is_terminal", "stop_reason", "describe_stop",
+    "rtms_signature", "ZoomApp", "ZoomAppList", "ZoomAppRtmsSettings", "ZoomRtmsStream",
+    "MeetingDirectConnectSession",
 ]
 
 
@@ -106,6 +120,8 @@ class MeetStream:
         self.google_logins = GoogleLogins(self.http)
         self.teams_logins = TeamsLogins(self.http)
         self.zoom = Zoom(self.http)
+        self.zoom_apps = ZoomApps(self.http)
+        self.meeting_direct_connect = MeetingDirectConnect(self.http)
         self.storage = Storage(self.http)
 
     def close(self) -> None:
@@ -146,6 +162,8 @@ class AsyncMeetStream:
         self.google_logins = AsyncGoogleLogins(self.http)
         self.teams_logins = AsyncTeamsLogins(self.http)
         self.zoom = AsyncZoom(self.http)
+        self.zoom_apps = AsyncZoomApps(self.http)
+        self.meeting_direct_connect = AsyncMeetingDirectConnect(self.http)
         self.storage = AsyncStorage(self.http)
 
     async def aclose(self) -> None:

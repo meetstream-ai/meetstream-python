@@ -187,6 +187,51 @@ Teams setup (dedicated Microsoft 365 tenant, account requirements, errors): [Tea
 
 </details>
 
+## Zoom RTMS (botless recording)
+
+Zoom Realtime Media Streams lets a Zoom app receive a meeting's audio, video, screen share and Zoom's live captions with **no bot in the meeting**. MeetStream records the stream like a bot: each session is a bot with `platform: "ZoomRTMS"`, so `bots.*` reads, webhooks and the dashboard work unchanged. Zoom bills RTMS minutes to the Zoom app owner (Zoom Developer Pack).
+
+**Mode 1: register your Zoom app (no server needed).** Create a General app in Zoom Marketplace with the RTMS scopes and Event Subscription events **RTMS started** and **RTMS stopped**, then:
+
+```python
+app = meetstream.zoom_apps.create(
+    os.environ["ZOOM_CLIENT_ID"],
+    os.environ["ZOOM_CLIENT_SECRET"],
+    webhook_secret=os.environ["ZOOM_SECRET_TOKEN"],   # Event Subscription Secret Token
+    label="Acme RTMS",
+    rtms={"callback_url": "https://you.example.com/meetstream",
+          "recording_config": {"transcript": {"provider": {"meeting_captions": {}}}}},
+)
+print(app["webhook_url"])   # paste into the Zoom app's Event Subscription endpoint URL
+
+meetstream.zoom_apps.update(app["zoom_oauth_app_id"], rtms={"enabled": False})   # pause
+meetstream.zoom_apps.list()
+meetstream.zoom_apps.delete(app["zoom_oauth_app_id"])
+```
+
+**Mode 2: self-forward from your own server.** Receive Zoom's `meeting.rtms_started` webhook, sign the stream, and hand it to MeetStream. Your client secret never leaves your server.
+
+```python
+from meetstream import rtms_signature
+
+p = zoom_event["payload"]
+session = meetstream.meeting_direct_connect.create(
+    {
+        "meeting_uuid": p["meeting_uuid"],
+        "rtms_stream_id": p["rtms_stream_id"],
+        "server_urls": p["server_urls"],
+        "signature": rtms_signature(ZOOM_CLIENT_ID, ZOOM_CLIENT_SECRET, p["meeting_uuid"], p["rtms_stream_id"]),
+    },
+    callback_url="https://you.example.com/meetstream",
+    recording_config={"transcript": {"provider": {"meeting_captions": {}}}},
+)
+meetstream.meeting_direct_connect.get(session["id"])     # status, recordings, transcripts, links
+meetstream.meeting_direct_connect.leave(session["id"])
+meetstream.bots.list(params={"platform": "ZoomRTMS"})
+```
+
+RTMS is receive-only: `send_message`, `send_image`, `pause_recording`, `resume_recording` and the other in-meeting write calls return **400** (`code: "unsupported_on_zoom_rtms"`) for these sessions. A session's `meeting_url` is a synthetic `zoom-rtms://` value, not a joinable link.
+
 ## Webhooks
 
 Verify before you trust. Pass the **raw** body - re-serializing a parsed dict changes key order and the signature will never match.
