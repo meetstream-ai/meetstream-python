@@ -2,6 +2,18 @@
 
 All notable changes to `meetstream-sdk`.
 
+## 1.5.1 (2026-12-03)
+
+### Added
+
+- Anonymous usage telemetry (PostHog), **off by default**. Turn it on with `MEETSTREAM_TELEMETRY=1` (or `true` / `on`) or `MeetStream(telemetry=True)` / `AsyncMeetStream(telemetry=True)`; `DO_NOT_TRACK=1` always turns it off. When on, the first call of each resource method in a process sends one `sdk_request` event with only `sdk`, `sdk_version`, `runtime_version`, `os`, `method`, `status_class` and `$lib`, and an anonymous `distinct_id`. No bodies, URLs, ids, keys, meeting links, transcripts or headers. Sent with `urllib` on a daemon thread, 2 second timeout, never raises. No new dependency. When off, resources are not wrapped and nothing changes.
+- `meetstream.USER_AGENT`.
+
+### Changed
+
+- The `User-Agent` header is now `meetstream-sdk/<version> python/<major.minor.micro> (<sys.platform>)` instead of `meetstream-python`. A caller's `User-Agent` (in `default_headers` or per call, any letter case) still replaces it.
+- The version lives only in `src/meetstream/_version.py`; `pyproject.toml` reads it (`dynamic = ["version"]`).
+
 ## 1.5.0 (2026-11-27)
 
 ### Added

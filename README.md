@@ -461,6 +461,7 @@ meetstream = MeetStream(
     max_retries=2,          # 408, 429, 5xx and a 409 that sends Retry-After; honours Retry-After up to 60 s
     default_headers={},
     http_client=my_httpx_client,
+    telemetry=False,        # anonymous usage telemetry, off by default (see Telemetry)
 )
 ```
 
@@ -468,12 +469,34 @@ meetstream = MeetStream(
 |---|---|
 | `MEETSTREAM_API_KEY` | Your key. Required unless passed explicitly |
 | `MEETSTREAM_API_URL` | Override the API base |
+| `MEETSTREAM_TELEMETRY` | `1` turns on anonymous telemetry (off by default) |
+| `DO_NOT_TRACK` | `1` turns telemetry off, always |
 
 Anything not yet wrapped is reachable through the raw transport:
 
 ```python
 meetstream.http.get("/some/new/endpoint")
 ```
+
+## Telemetry
+
+Telemetry is **off by default**. The SDK sends nothing beyond your own API calls unless you turn it on.
+
+Turn it on with either:
+
+```sh
+export MEETSTREAM_TELEMETRY=1   # or true / on
+```
+
+```python
+meetstream = MeetStream(telemetry=True)   # AsyncMeetStream takes the same argument
+```
+
+`DO_NOT_TRACK=1` always turns it off, even with the argument or the variable set.
+
+When it is on, the SDK sends one anonymous `sdk_request` event to PostHog (`https://us.i.posthog.com/capture/`) the first time each resource method is called in a process. The event has only these properties: `sdk` (`python`), `sdk_version`, `runtime_version` (the Python version), `os` (`sys.platform`, for example `linux`), `method` (for example `bots.create`), `status_class` (`2xx`, `4xx` or `5xx`) and `$lib`. The `distinct_id` is a hash of the host name, user name and home directory. It never sends request or response bodies, URLs, ids, API keys, meeting links, transcripts or headers. The send runs on a daemon thread with the standard library, times out after 2 seconds and never raises, so it does not slow or break your API calls.
+
+Every request also sends `User-Agent: meetstream-sdk/<version> python/<version> (<sys.platform>)`. Set `User-Agent` in `default_headers` or per call to replace it.
 
 ## Typed
 
