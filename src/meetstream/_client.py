@@ -10,7 +10,9 @@ interchangeable, and sending the wrong one returns 401.
 from __future__ import annotations
 
 import os
+import platform
 import random
+import sys
 import time
 from typing import Any, Dict, Mapping, Optional
 
@@ -20,13 +22,15 @@ from ._errors import ConnectionError as MSConnectionError
 from ._errors import MeetStreamError
 from ._errors import TimeoutError as MSTimeoutError
 from ._errors import error_for_status
+from ._version import __version__
 
 DEFAULT_BASE_URL = "https://api.meetstream.ai/api/v1"
 RETRYABLE = frozenset({408, 429, 500, 502, 503, 504})
 # A Retry-After longer than this is not waited out inside a call: the error is
 # raised so the caller can decide (an hourly create limit can ask for ~1 hour).
 MAX_RETRY_AFTER = 60.0
-_USER_AGENT = "meetstream-python"
+#: ``meetstream-sdk/<version> python/<major.minor.micro> (<sys.platform>)``.
+USER_AGENT = "meetstream-sdk/{} python/{} ({})".format(__version__, platform.python_version(), sys.platform)
 
 
 def _message_from(body: Any, status: int) -> str:
@@ -112,13 +116,16 @@ class BaseTransport:
         headers = {
             "Authorization": f"Token {self.api_key}",
             "Accept": "application/json",
-            "User-Agent": _USER_AGENT,
+            "User-Agent": USER_AGENT,
         }
         headers.update(self.default_headers)
         if idempotency_key:
             headers["Idempotency-Key"] = idempotency_key
         if extra:
             headers.update(extra)
+        # A caller's user-agent in any letter case replaces the default.
+        if any(k != "User-Agent" and k.lower() == "user-agent" for k in headers):
+            del headers["User-Agent"]
         return headers
 
     def _url(self, path: str) -> str:

@@ -28,6 +28,7 @@ import httpx
 
 from ._client import (
     DEFAULT_BASE_URL,
+    USER_AGENT,
     AsyncMeetStreamTransport,
     MeetStreamTransport,
 )
@@ -84,10 +85,11 @@ from .webhooks import (
     verify_webhook_signature,
 )
 
-__version__ = "1.5.0"
+from ._version import __version__
+from . import _telemetry
 
 __all__ = [
-    "MeetStream", "AsyncMeetStream", "__version__", "DEFAULT_BASE_URL",
+    "MeetStream", "AsyncMeetStream", "__version__", "DEFAULT_BASE_URL", "USER_AGENT",
     "MeetStreamError", "ConnectionError", "TimeoutError", "BadRequestError",
     "AuthenticationError", "PermissionError", "NotFoundError", "ConflictError",
     "RateLimitError", "ServerError", "NotReadyError", "TranscriptFailedError", "BalanceUnavailableError",
@@ -115,7 +117,12 @@ class MeetStream:
         max_retries: int = 2,
         default_headers: Optional[Dict[str, str]] = None,
         http_client: Optional[httpx.Client] = None,
+        telemetry: Optional[bool] = None,
     ) -> None:
+        """``telemetry=True`` turns on anonymous usage telemetry (off by default;
+        also ``MEETSTREAM_TELEMETRY=1``; ``DO_NOT_TRACK=1`` always wins). See the
+        README's Telemetry section for exactly what is sent.
+        """
         self.http = MeetStreamTransport(
             api_key,
             base_url=base_url,
@@ -124,16 +131,18 @@ class MeetStream:
             default_headers=default_headers,
             http_client=http_client,
         )
-        self.bots = Bots(self.http)
-        self.transcripts = Transcripts(self.http)
-        self.calendar = Calendar(self.http)
-        self.mia = Mia(self.http)
-        self.google_logins = GoogleLogins(self.http)
-        self.teams_logins = TeamsLogins(self.http)
-        self.zoom = Zoom(self.http)
-        self.storage = Storage(self.http)
-        self.meeting_direct_connect = MeetingDirectConnect(self.http)
-        self.billing = Billing(self.http)
+        # Off unless turned on; when off, resources are not wrapped.
+        on = _telemetry.enabled(telemetry)
+        self.bots = _telemetry.track(Bots(self.http), "bots", on)
+        self.transcripts = _telemetry.track(Transcripts(self.http), "transcripts", on)
+        self.calendar = _telemetry.track(Calendar(self.http), "calendar", on)
+        self.mia = _telemetry.track(Mia(self.http), "mia", on)
+        self.google_logins = _telemetry.track(GoogleLogins(self.http), "google_logins", on)
+        self.teams_logins = _telemetry.track(TeamsLogins(self.http), "teams_logins", on)
+        self.zoom = _telemetry.track(Zoom(self.http), "zoom", on)
+        self.storage = _telemetry.track(Storage(self.http), "storage", on)
+        self.meeting_direct_connect = _telemetry.track(MeetingDirectConnect(self.http), "meeting_direct_connect", on)
+        self.billing = _telemetry.track(Billing(self.http), "billing", on)
 
     def close(self) -> None:
         self.http.close()
@@ -157,7 +166,12 @@ class AsyncMeetStream:
         max_retries: int = 2,
         default_headers: Optional[Dict[str, str]] = None,
         http_client: Optional[httpx.AsyncClient] = None,
+        telemetry: Optional[bool] = None,
     ) -> None:
+        """``telemetry=True`` turns on anonymous usage telemetry (off by default;
+        also ``MEETSTREAM_TELEMETRY=1``; ``DO_NOT_TRACK=1`` always wins). See the
+        README's Telemetry section for exactly what is sent.
+        """
         self.http = AsyncMeetStreamTransport(
             api_key,
             base_url=base_url,
@@ -166,16 +180,18 @@ class AsyncMeetStream:
             default_headers=default_headers,
             http_client=http_client,
         )
-        self.bots = AsyncBots(self.http)
-        self.transcripts = AsyncTranscripts(self.http)
-        self.calendar = AsyncCalendar(self.http)
-        self.mia = AsyncMia(self.http)
-        self.google_logins = AsyncGoogleLogins(self.http)
-        self.teams_logins = AsyncTeamsLogins(self.http)
-        self.zoom = AsyncZoom(self.http)
-        self.storage = AsyncStorage(self.http)
-        self.meeting_direct_connect = AsyncMeetingDirectConnect(self.http)
-        self.billing = AsyncBilling(self.http)
+        # Off unless turned on; when off, resources are not wrapped.
+        on = _telemetry.enabled(telemetry)
+        self.bots = _telemetry.track(AsyncBots(self.http), "bots", on)
+        self.transcripts = _telemetry.track(AsyncTranscripts(self.http), "transcripts", on)
+        self.calendar = _telemetry.track(AsyncCalendar(self.http), "calendar", on)
+        self.mia = _telemetry.track(AsyncMia(self.http), "mia", on)
+        self.google_logins = _telemetry.track(AsyncGoogleLogins(self.http), "google_logins", on)
+        self.teams_logins = _telemetry.track(AsyncTeamsLogins(self.http), "teams_logins", on)
+        self.zoom = _telemetry.track(AsyncZoom(self.http), "zoom", on)
+        self.storage = _telemetry.track(AsyncStorage(self.http), "storage", on)
+        self.meeting_direct_connect = _telemetry.track(AsyncMeetingDirectConnect(self.http), "meeting_direct_connect", on)
+        self.billing = _telemetry.track(AsyncBilling(self.http), "billing", on)
 
     async def aclose(self) -> None:
         await self.http.aclose()

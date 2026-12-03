@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "meetstream-sdk"
-version = "1.5.0"
+dynamic = ["version"]
 description = "Official MeetStream SDK for Python - send AI meeting bots into Zoom, Google Meet and Microsoft Teams. Record, transcribe, summarize and stream meetings, and run MIA voice agents."
 readme = "README.md"
 requires-python = ">=3.8"
@@ -38,6 +38,9 @@ Issues = "https://github.com/meetstream-ai/meetstream-python/issues"
 
 [project.optional-dependencies]
 dev = ["pytest>=7", "pytest-asyncio>=0.21", "respx>=0.20"]
+
+[tool.hatch.version]
+path = "src/meetstream/_version.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/meetstream"]
