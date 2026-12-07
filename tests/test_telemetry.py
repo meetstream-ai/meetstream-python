@@ -95,7 +95,7 @@ def test_env_var_turns_it_on(events, monkeypatch, value):
 
 def test_option_turns_it_on(events):
     client, _ = make_client(body={"bot_id": "b1"}, telemetry=True)
-    client.bots.create({"meeting_link": "https://meet.google.com/abc-defg-hij"})
+    client.bots.create({"meeting_link": "https://meet.google.com/qhv-rnzw-ktp"})
     assert events == [("bots.create", "2xx")]
 
 

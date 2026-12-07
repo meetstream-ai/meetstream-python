@@ -46,7 +46,7 @@ meetstream = MeetStream()  # reads MEETSTREAM_API_KEY
 
 # 1. Send the bot. Only meeting_link is required.
 bot = meetstream.bots.create({
-    "meeting_link": "https://meet.google.com/abc-defg-hij",
+    "meeting_link": "https://meet.google.com/qhv-rnzw-ktp",
     "bot_name": "Notetaker",
     "video_required": False,  # audio only (the API default); send True only when video is needed
     "callback_url": "https://you.example.com/webhook?token=" + os.environ["MEETSTREAM_WEBHOOK_SECRET"],  # 2. lifecycle webhooks (unsigned: check the token)
@@ -66,7 +66,7 @@ people = meetstream.bots.participants(bot["bot_id"])
 
 ```python
 meetstream.bots.create({
-    "meeting_link": "https://zoom.us/j/123456789",
+    "meeting_link": "https://zoom.us/j/95028437166",
     "recording_config": {"transcript": {"provider": {"meetstream_streaming": {"transcription_mode": "sentence"}}}},
     "live_transcription_required": {"webhook_url": "https://you.example.com/live"},
 })
@@ -83,7 +83,7 @@ The bot opens two WebSockets to your server: live meeting audio comes in on `liv
 
 ```python
 meetstream.bots.create({
-    "meeting_link": "https://meet.google.com/abc-defg-hij",
+    "meeting_link": "https://meet.google.com/qhv-rnzw-ktp",
     "bot_name": "Assistant",
     "live_audio_required": {"websocket_url": "wss://your-tunnel.example.com/bridge/audio"},  # audio in
     "socket_connection_url": {"websocket_url": "wss://your-tunnel.example.com/bridge"},      # audio, chat, images out
