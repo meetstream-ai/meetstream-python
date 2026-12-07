@@ -8,7 +8,7 @@ transcribe, summarize and stream meetings, and run MIA voice agents.
     meetstream = MeetStream()  # reads MEETSTREAM_API_KEY
 
     bot = meetstream.bots.create({
-        "meeting_link": "https://meet.google.com/abc-defg-hij",
+        "meeting_link": "https://meet.google.com/qhv-rnzw-ktp",
         "bot_name": "Notetaker",
         "recording_config": {
             "transcript": {"provider": {"deepgram": {"model": "nova-3", "language": "en"}}}
