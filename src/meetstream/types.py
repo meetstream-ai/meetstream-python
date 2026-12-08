@@ -33,6 +33,7 @@ __all__ = [
     "TranscriptionMode", "StreamingTranscriptionOptions", "LiveTranscriptPayload", "LiveCaption",
     "LiveCaptionPayload", "CustomFunctionResponseVariable", "CustomFunction", "CustomFunctionCallBot",
     "CustomFunctionCall",
+    "ZoomRtmsStream", "ZoomRtmsStartParams", "ZoomRtmsSession",
 ]
 
 VideoLayout = Literal["speaker_view", "grid_view", "speaker_view_default", "grid_view_default"]
@@ -587,3 +588,61 @@ class CustomFunctionCall(TypedDict):
     name: str
     bot: CustomFunctionCallBot
     args: Dict[str, Any]
+
+
+# ----------------------------------------------------------- Zoom RTMS ---
+
+class ZoomRtmsStream(TypedDict):
+    """The ``zoom_rtms`` block of ``zoom_rtms.create``.
+
+    ``meeting_uuid``, ``rtms_stream_id`` and ``server_urls`` come from Zoom's
+    ``meeting.rtms_started`` webhook. ``signature`` is the lowercase hex
+    HMAC-SHA256 of ``"{client_id},{meeting_uuid},{rtms_stream_id}"`` keyed by
+    your Zoom app's client secret, computed on your server.
+    """
+
+    meeting_uuid: str
+    rtms_stream_id: str
+    server_urls: Union[str, List[str]]
+    signature: str
+
+
+class _ZoomRtmsStartRequired(TypedDict):
+    zoom_rtms: ZoomRtmsStream
+
+
+class ZoomRtmsStartParams(_ZoomRtmsStartRequired, total=False):
+    """Body of ``POST /zoom_rtms``. Bot-only fields (``meeting_link`` and
+    similar) are rejected with 400."""
+
+    bot_name: str
+    callback_url: str
+    custom_attributes: Dict[str, Any]
+    recording_config: Dict[str, Any]
+    live_transcription_required: Dict[str, Any]
+    live_audio_required: Dict[str, Any]
+    live_video_required: Dict[str, Any]
+    video_required: bool
+    video_separate_streams: bool
+    audio_separate_streams: bool
+    audio_separate_mp3: bool
+    automatic_leave: Dict[str, Any]
+    """Only ``in_call_recording_timeout`` (600 to 18000 seconds)."""
+
+
+class ZoomRtmsSession(TypedDict, total=False):
+    """A Zoom RTMS session (``zoom_rtms.create`` and ``zoom_rtms.get``).
+
+    ``platform`` is ``"ZoomRTMS"``. ``links.leave`` is the leave path.
+    """
+
+    id: str
+    bot_id: str
+    platform: str
+    status: Dict[str, Any]
+    status_changes: List[Dict[str, Any]]
+    recordings: List[Dict[str, Any]]
+    zoom_rtms: Dict[str, Any]
+    transcript_id: str
+    created_at: str
+    links: Dict[str, str]

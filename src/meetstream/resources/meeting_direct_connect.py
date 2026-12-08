@@ -1,54 +1,54 @@
-"""Zoom Meeting Direct Connect: record a Zoom meeting with no bot in it.
+"""Deprecated alias of :mod:`meetstream.resources.zoom_rtms`.
 
-Zoom streams the meeting to MeetStream through your own Zoom app (Zoom's
-Realtime Media Streams). A session is a normal bot with ``platform:
-"ZoomRTMS"``, so every ``bots.*`` and ``transcripts.*`` read works with its
-``bot_id``. Sessions are receive-only: commands, chat, images, raise hand and
-MIA answer 400 with code ``unsupported_on_zoom_rtms``.
-
-See the "Zoom Meeting Direct Connect" guide at https://docs.meetstream.ai.
+``meeting_direct_connect`` was renamed to ``zoom_rtms`` in 1.6.0. These
+classes call the same ``/zoom_rtms`` routes as :class:`ZoomRtms` and emit
+``DeprecationWarning`` on every call. Existing code keeps working.
 """
 from __future__ import annotations
 
+import warnings
 from typing import Any, Dict
-from urllib.parse import quote
+
+from .zoom_rtms import AsyncZoomRtms, ZoomRtms
+
+_RENAMED = (
+    "meeting_direct_connect is deprecated and will be removed in a future major version; "
+    "use zoom_rtms instead (same methods, calls /api/v1/zoom_rtms)."
+)
 
 
-def _p(value: str) -> str:
-    return quote(str(value), safe="")
+def _warn() -> None:
+    # stacklevel 3: point at the caller of create/get/leave, not this helper.
+    warnings.warn(_RENAMED, DeprecationWarning, stacklevel=3)
 
 
-class MeetingDirectConnect:
-    """Synchronous Meeting Direct Connect operations."""
-
-    def __init__(self, transport: Any) -> None:
-        self._t = transport
+class MeetingDirectConnect(ZoomRtms):
+    """Deprecated: use :class:`ZoomRtms` (``client.zoom_rtms``)."""
 
     def create(self, params: Dict[str, Any], **kw: Any) -> Any:
-        """Start a session from Zoom's ``meeting.rtms_started`` webhook.
-
-        ``params`` needs ``zoom_rtms``: ``meeting_uuid``, ``rtms_stream_id``,
-        ``server_urls`` and your ``signature``. Your Zoom client secret stays
-        on your server.
-        """
-        return self._t.post("/meeting_direct_connect", params, **kw)
+        _warn()
+        return super().create(params, **kw)
 
     def get(self, bot_id: str, **kw: Any) -> Any:
-        return self._t.get(f"/meeting_direct_connect/{_p(bot_id)}", **kw)
+        _warn()
+        return super().get(bot_id, **kw)
 
     def leave(self, bot_id: str, **kw: Any) -> Any:
-        """Stop recording the session. Post-call processing then runs as usual."""
-        return self._t.post(f"/meeting_direct_connect/{_p(bot_id)}/leave", {}, **kw)
+        _warn()
+        return super().leave(bot_id, **kw)
 
 
-class AsyncMeetingDirectConnect(MeetingDirectConnect):
-    """Asynchronous Meeting Direct Connect operations."""
+class AsyncMeetingDirectConnect(AsyncZoomRtms):
+    """Deprecated: use :class:`AsyncZoomRtms` (``client.zoom_rtms``)."""
 
     async def create(self, params: Dict[str, Any], **kw: Any) -> Any:
-        return await self._t.post("/meeting_direct_connect", params, **kw)
+        _warn()
+        return await super().create(params, **kw)
 
     async def get(self, bot_id: str, **kw: Any) -> Any:
-        return await self._t.get(f"/meeting_direct_connect/{_p(bot_id)}", **kw)
+        _warn()
+        return await super().get(bot_id, **kw)
 
     async def leave(self, bot_id: str, **kw: Any) -> Any:
-        return await self._t.post(f"/meeting_direct_connect/{_p(bot_id)}/leave", {}, **kw)
+        _warn()
+        return await super().leave(bot_id, **kw)

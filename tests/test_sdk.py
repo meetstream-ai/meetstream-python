@@ -581,17 +581,45 @@ def test_google_logins_get():
     assert _req(calls[0]) == ("GET", "/google-logins/login-1", {}, None)
 
 
-def test_meeting_direct_connect_routes():
-    client, calls = make_client({"body": {}})
-    rtms = {"zoom_rtms": {"meeting_uuid": "u", "rtms_stream_id": "s", "server_urls": "wss://x.zoom.us", "signature": "f" * 64}}
-    client.meeting_direct_connect.create(rtms)
-    client.meeting_direct_connect.get("b1")
-    client.meeting_direct_connect.leave("b1")
-    assert [_req(c) for c in calls] == [
-        ("POST", "/meeting_direct_connect", {}, rtms),
-        ("GET", "/meeting_direct_connect/b1", {}, None),
-        ("POST", "/meeting_direct_connect/b1/leave", {}, {}),
+_RTMS = {"zoom_rtms": {"meeting_uuid": "u", "rtms_stream_id": "s", "server_urls": "wss://x.zoom.us", "signature": "f" * 64}}
+
+
+def test_zoom_rtms_routes():
+    import warnings
+
+    client, calls = make_client({"body": {"bot_id": "b/1", "platform": "ZoomRTMS"}})
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")  # the new name must not warn
+        assert client.zoom_rtms.create(_RTMS) == {"bot_id": "b/1", "platform": "ZoomRTMS"}
+        client.zoom_rtms.get("b/1")
+        client.zoom_rtms.leave("b/1")
+    # The bot_id is percent-encoded, so a "/" in it cannot change the route.
+    assert [c.url.raw_path.decode() for c in calls] == [
+        "/api/v1/zoom_rtms", "/api/v1/zoom_rtms/b%2F1", "/api/v1/zoom_rtms/b%2F1/leave",
     ]
+    assert [(c.method, json.loads(c.content) if c.content else None) for c in calls] == [
+        ("POST", _RTMS), ("GET", None), ("POST", {}),
+    ]
+
+
+def test_meeting_direct_connect_is_a_deprecated_alias_of_zoom_rtms():
+    from meetstream.resources import MeetingDirectConnect, ZoomRtms
+
+    client, calls = make_client({"body": {}})
+    assert isinstance(client.meeting_direct_connect, ZoomRtms)
+    assert isinstance(client.meeting_direct_connect, MeetingDirectConnect)
+    with pytest.warns(DeprecationWarning, match="use zoom_rtms instead") as rec:
+        client.meeting_direct_connect.create(_RTMS)
+        client.meeting_direct_connect.get("b1")
+        client.meeting_direct_connect.leave("b1")
+    assert len(rec) == 3
+    assert all(r.filename == __file__ for r in rec)  # points at the caller
+    assert [_req(c) for c in calls] == [
+        ("POST", "/zoom_rtms", {}, _RTMS),
+        ("GET", "/zoom_rtms/b1", {}, None),
+        ("POST", "/zoom_rtms/b1/leave", {}, {}),
+    ]
+    assert all(c.url.path.startswith("/api/v1/zoom_rtms") for c in calls)
 
 
 def test_create_bot_passes_new_fields_through_unchanged():
@@ -717,9 +745,9 @@ async def test_async_new_bot_methods():
     await client.bots.screenshot("b1", "s1")
     await client.transcripts.get_by_bot("b1")
     await client.google_logins.get("login-1")
-    await client.meeting_direct_connect.create({"zoom_rtms": {}})
-    await client.meeting_direct_connect.get("b1")
-    await client.meeting_direct_connect.leave("b1")
+    await client.zoom_rtms.create({"zoom_rtms": {}})
+    await client.zoom_rtms.get("b1")
+    await client.zoom_rtms.leave("b1")
     assert [_req(c) for c in calls] == [
         ("GET", "/bots/b1", {}, None),
         ("GET", "/bots/b1/stop_status", {}, None),
@@ -731,10 +759,30 @@ async def test_async_new_bot_methods():
         ("GET", "/bots/b1/screenshots/s1", {}, None),
         ("GET", "/bots/b1/get_transcript", {"raw": "false"}, None),
         ("GET", "/google-logins/login-1", {}, None),
-        ("POST", "/meeting_direct_connect", {}, {"zoom_rtms": {}}),
-        ("GET", "/meeting_direct_connect/b1", {}, None),
-        ("POST", "/meeting_direct_connect/b1/leave", {}, {}),
+        ("POST", "/zoom_rtms", {}, {"zoom_rtms": {}}),
+        ("GET", "/zoom_rtms/b1", {}, None),
+        ("POST", "/zoom_rtms/b1/leave", {}, {}),
     ]
+    await client.aclose()
+
+
+async def test_async_meeting_direct_connect_is_a_deprecated_alias_of_zoom_rtms():
+    from meetstream.resources import AsyncMeetingDirectConnect, AsyncZoomRtms
+
+    client, calls = make_async_client({"body": {}})
+    assert isinstance(client.zoom_rtms, AsyncZoomRtms)
+    assert isinstance(client.meeting_direct_connect, AsyncMeetingDirectConnect)
+    with pytest.warns(DeprecationWarning, match="use zoom_rtms instead") as rec:
+        await client.meeting_direct_connect.create(_RTMS)
+        await client.meeting_direct_connect.get("b1")
+        await client.meeting_direct_connect.leave("b1")
+    assert len(rec) == 3
+    assert [_req(c) for c in calls] == [
+        ("POST", "/zoom_rtms", {}, _RTMS),
+        ("GET", "/zoom_rtms/b1", {}, None),
+        ("POST", "/zoom_rtms/b1/leave", {}, {}),
+    ]
+    assert all(c.url.path.startswith("/api/v1/zoom_rtms") for c in calls)
     await client.aclose()
 
 

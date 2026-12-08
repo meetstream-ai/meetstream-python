@@ -2,6 +2,17 @@
 
 All notable changes to `meetstream-sdk`.
 
+## 1.6.0 (2026-12-08)
+
+### Added
+
+- `zoom_rtms.create`, `get` and `leave` (sync and async): the Zoom RTMS connection, on `POST /api/v1/zoom_rtms`, `GET /api/v1/zoom_rtms/{bot_id}` and `POST /api/v1/zoom_rtms/{bot_id}/leave`. The request body is unchanged (`zoom_rtms` block plus session options).
+- `ZoomRtms` and `AsyncZoomRtms` in `meetstream.resources`; `ZoomRtmsStream`, `ZoomRtmsStartParams` and `ZoomRtmsSession` in `meetstream.types`.
+
+### Deprecated
+
+- `meeting_direct_connect` (formerly "Meeting Direct Connect"). It is now an alias of `zoom_rtms`: it calls the new `/api/v1/zoom_rtms` routes instead of the deprecated `/api/v1/meeting_direct_connect` routes, and every call emits `DeprecationWarning`. Same methods, arguments and return values, so existing code keeps working. `MeetingDirectConnect` and `AsyncMeetingDirectConnect` stay importable. Rename to `zoom_rtms`; the alias will be removed in a future major version.
+
 ## 1.5.1 (2026-12-03)
 
 ### Added
@@ -76,7 +87,7 @@ Matches MeetStream API v1.10.0. Same surface as `@meetstream/sdk` 1.4.0.
 
 - `bots.raise_hand`, `bots.lower_hand`, `bots.send_command`, and `bots.update_mia` with `wait_for_ack`.
 - `bots.get`, `bots.stop_status`, `bots.screenshot`, `bots.speaker_timeline(download=True)`, `transcripts.get_by_bot`.
-- `meeting_direct_connect.create`, `get`, `leave` (Zoom Meeting Direct Connect).
+- `meeting_direct_connect.create`, `get`, `leave` (Zoom RTMS connection; renamed to `zoom_rtms` in 1.6.0).
 - New create fields and providers typed in `meetstream.types`; errors carry `retry_after` and `code`; an in-progress `409` on create is retried with the same key.
 - Deprecated: `bots.summary()` and `calendar.toggle_recurrence()`. The API has no route for either.
 

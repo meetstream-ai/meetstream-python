@@ -59,6 +59,7 @@ from .resources import (
     AsyncTeamsLogins,
     AsyncTranscripts,
     AsyncZoom,
+    AsyncZoomRtms,
     Billing,
     Bots,
     Calendar,
@@ -69,6 +70,7 @@ from .resources import (
     TeamsLogins,
     Transcripts,
     Zoom,
+    ZoomRtms,
 )
 from .transcript import segment_speaker, segment_start, segment_text
 from .webhooks import (
@@ -141,6 +143,8 @@ class MeetStream:
         self.teams_logins = _telemetry.track(TeamsLogins(self.http), "teams_logins", on)
         self.zoom = _telemetry.track(Zoom(self.http), "zoom", on)
         self.storage = _telemetry.track(Storage(self.http), "storage", on)
+        self.zoom_rtms = _telemetry.track(ZoomRtms(self.http), "zoom_rtms", on)
+        # Deprecated alias of zoom_rtms: same /zoom_rtms routes, warns on every call.
         self.meeting_direct_connect = _telemetry.track(MeetingDirectConnect(self.http), "meeting_direct_connect", on)
         self.billing = _telemetry.track(Billing(self.http), "billing", on)
 
@@ -190,6 +194,8 @@ class AsyncMeetStream:
         self.teams_logins = _telemetry.track(AsyncTeamsLogins(self.http), "teams_logins", on)
         self.zoom = _telemetry.track(AsyncZoom(self.http), "zoom", on)
         self.storage = _telemetry.track(AsyncStorage(self.http), "storage", on)
+        self.zoom_rtms = _telemetry.track(AsyncZoomRtms(self.http), "zoom_rtms", on)
+        # Deprecated alias of zoom_rtms: same /zoom_rtms routes, warns on every call.
         self.meeting_direct_connect = _telemetry.track(AsyncMeetingDirectConnect(self.http), "meeting_direct_connect", on)
         self.billing = _telemetry.track(AsyncBilling(self.http), "billing", on)
 
