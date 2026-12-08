@@ -322,7 +322,7 @@ The balance endpoint is available when it is on for your account. Until then it 
 </details>
 
 <details>
-<summary><b>Integrations</b> - Google and Teams signed-in bots, authenticated Zoom joins, Zoom Meeting Direct Connect, your own storage</summary>
+<summary><b>Integrations</b> - Google and Teams signed-in bots, authenticated Zoom joins, Zoom RTMS connection, your own storage</summary>
 
 ```python
 meetstream.google_logins.create_domain({...})
@@ -345,16 +345,20 @@ meetstream.bots.create({
 meetstream.bots.create({"meeting_link": link, "bot_name": "Notetaker", "zoom": {"zak_url": "https://you.example.com/zoom/zak"}})
 meetstream.bots.create({"meeting_link": link, "bot_name": "Notetaker", "zoom": {"obf_url": "https://you.example.com/zoom/obf"}})
 
-# Zoom Meeting Direct Connect: record a Zoom meeting with no bot in it, through your own Zoom app
-session = meetstream.meeting_direct_connect.create({"zoom_rtms": {...}})   # from Zoom's meeting.rtms_started webhook
-meetstream.meeting_direct_connect.get(session["bot_id"])
-meetstream.meeting_direct_connect.leave(session["bot_id"])
+# Zoom RTMS connection: record a Zoom meeting with no bot in it, through your own Zoom app
+session = meetstream.zoom_rtms.create({"zoom_rtms": {...}})   # from Zoom's meeting.rtms_started webhook
+meetstream.zoom_rtms.get(session["bot_id"])
+meetstream.zoom_rtms.leave(session["bot_id"])
 
 # Your own storage: save destinations in the dashboard, then choose one per bot
 meetstream.bots.create({"meeting_link": link, "storage_id": "eu-archive"})
 ```
 
 `meetstream.storage` is deprecated: the routes it calls are not served by the API. Use `storage_id` instead.
+
+`meetstream.zoom_rtms` calls `/api/v1/zoom_rtms` (`create`, `get`, `leave`, sync and async). A session is a bot with `platform: "ZoomRTMS"`, so `bots.*` and `transcripts.*` reads work with its `bot_id`; it is receive-only, so commands, chat and images answer 400 with code `unsupported_on_zoom_rtms`. Type hints: `meetstream.types.ZoomRtmsStartParams` and `ZoomRtmsSession`.
+
+`meetstream.meeting_direct_connect` (formerly "Meeting Direct Connect") is a deprecated alias of `meetstream.zoom_rtms`. It calls the same `/api/v1/zoom_rtms` routes and emits `DeprecationWarning`. Rename it to `zoom_rtms` in your code; the alias will be removed in a future major version.
 
 Teams setup (dedicated Microsoft 365 tenant, account requirements, errors): [Teams signed-in bots guide](https://docs.meetstream.ai/guides/app-integrations/teams-signed-in-bots).
 

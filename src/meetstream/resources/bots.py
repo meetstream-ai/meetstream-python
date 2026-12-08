@@ -283,8 +283,8 @@ class Bots:
         """Send a command to a bot in the meeting, e.g. ``"raise_hand"`` or ``"lower_hand"``.
 
         ``params`` holds the command's other body fields, if it has any. The
-        bot must be in the meeting (409 otherwise). WhatsApp and Zoom Meeting
-        Direct Connect sessions answer 400 with ``error.code``
+        bot must be in the meeting (409 otherwise). WhatsApp and Zoom RTMS
+        sessions answer 400 with ``error.code``
         ``unsupported_on_whatsapp`` / ``unsupported_on_zoom_rtms``.
         """
         return self._t.post(f"/bots/{_p(bot_id)}/send_command", _command_body(command, params), **kw)
