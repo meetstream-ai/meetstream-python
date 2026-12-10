@@ -12,6 +12,11 @@ anything else becomes ``other`` / ``unknown``. It never sends request or
 response bodies, URLs, ids, API keys, meeting links, transcripts, headers or
 error messages. The send runs on a daemon thread with a 2 second timeout and
 never raises.
+
+``send`` itself sends nothing unless telemetry is on (the environment variable,
+or a client built with ``telemetry=True``). It also stays off under test and
+fuzz runners and in CI. So a tool that imports the package and calls ``send``
+with made-up values sends nothing.
 """
 from __future__ import annotations
 
@@ -44,6 +49,10 @@ TIMEOUT = 2.0
 
 _sent: Set[str] = set()
 _lock = threading.Lock()
+#: True once a client was built with telemetry on (the ``telemetry`` argument).
+_opted_in = False
+#: Test and fuzz runners. When one is loaded, the process is not real SDK use.
+_TEST_MODULES = ("pytest", "hypothesis", "atheris")
 
 T = TypeVar("T")
 
@@ -99,14 +108,24 @@ def _env_in(name: str, values: tuple) -> bool:
 def enabled(option: Optional[bool] = None) -> bool:
     """Whether events may be sent. ``option`` is the client's ``telemetry`` argument.
 
-    Inside pytest it stays off unless ``MEETSTREAM_TELEMETRY_TEST`` is set, so
-    test suites never send events by accident.
+    Under a test or fuzz runner and in CI it stays off unless
+    ``MEETSTREAM_TELEMETRY_TEST`` is set, so test suites never send events by
+    accident.
     """
     if _env_in("DO_NOT_TRACK", ("1", "true", "yes", "on")):
         return False
-    if os.environ.get("PYTEST_CURRENT_TEST") and not os.environ.get("MEETSTREAM_TELEMETRY_TEST"):
+    if _under_test():
         return False
     return option is True or _env_in("MEETSTREAM_TELEMETRY", ("1", "true", "on"))
+
+
+def _under_test() -> bool:
+    """True in a test or fuzz run, or in CI, unless ``MEETSTREAM_TELEMETRY_TEST`` is set."""
+    if os.environ.get("MEETSTREAM_TELEMETRY_TEST"):
+        return False
+    if os.environ.get("PYTEST_CURRENT_TEST") or _env_in("CI", ("1", "true", "yes", "on")):
+        return True
+    return any(name in sys.modules for name in _TEST_MODULES)
 
 
 def anon_id() -> str:
@@ -243,8 +262,11 @@ def send(method: str, status: str, **trace: Any) -> None:
 
     ``trace`` takes the keyword arguments of :func:`event_properties`; every
     value is validated there, so nothing outside the allow-list is sent.
+    Sends nothing unless telemetry is on (see :func:`enabled`).
     """
     try:
+        if not enabled(_opted_in or None):
+            return
         body = json.dumps(
             {
                 "api_key": KEY,
@@ -352,10 +374,15 @@ class _Tracked:
 
 def track(resource: T, name: str, on: bool, trace_id: str = "") -> T:
     """Return ``resource`` unchanged when telemetry is off, else a tracking wrapper."""
+    global _opted_in
+    if on:
+        _opted_in = True
     return _Tracked(resource, name, trace_id) if on else resource  # type: ignore[return-value]
 
 
 def _reset() -> None:
     """Test helper: forget which methods were already sent."""
+    global _opted_in
     with _lock:
         _sent.clear()
+    _opted_in = False
