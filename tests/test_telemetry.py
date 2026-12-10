@@ -118,6 +118,10 @@ def test_do_not_track_wins(events, monkeypatch):
 
 
 def test_properties_are_only_the_allowed_keys(monkeypatch):
+    # send() sends only with telemetry on, so the test opts in.
+    monkeypatch.delenv("DO_NOT_TRACK", raising=False)
+    monkeypatch.setenv("MEETSTREAM_TELEMETRY", "1")
+    monkeypatch.setenv("MEETSTREAM_TELEMETRY_TEST", "1")
     monkeypatch.setattr(_telemetry, "anon_id", lambda: "anon_0123456789abcdef")
     bodies = []
     monkeypatch.setattr(_telemetry, "_post", lambda body: bodies.append(body))
@@ -388,7 +392,8 @@ def test_fuzz_values_never_reach_the_event(value):
     json.dumps(props)
 
 
-def test_fuzzed_send_posts_only_allow_listed_values(captured):
+def test_fuzzed_send_posts_only_allow_listed_values(captured, monkeypatch):
+    monkeypatch.setenv("MEETSTREAM_TELEMETRY", "1")  # with telemetry on, values are still allow-listed
     for value in FUZZ[:13]:
         _telemetry.send(value, value, ok=value, duration_ms=value, error_type=value, http_status=value, trace_id=value)
     assert len(captured) == 13
@@ -435,3 +440,49 @@ def test_known_methods_match_the_sdk_resources(cls):
 
 def test_note_status_outside_a_tracked_call_is_a_no_op():
     _telemetry.note_status(200)  # nothing to write into, must not raise
+
+
+# ---- send() sends nothing unless telemetry is on ----
+# On 3 Dec and 9 Dec 2026 (the 1.5.1 and 1.6.0 releases) a tool imported the
+# package and called send() directly with made-up values ("/tmp/pp-fuzz", "%n",
+# "AAAA..."). No client had turned telemetry on, and 34 events still reached the
+# production project.
+
+
+def test_send_without_opt_in_posts_nothing(captured):
+    for value in FUZZ[:13]:
+        _telemetry.send(value, value, ok=value, duration_ms=value, error_type=value, http_status=value, trace_id=value)
+    _telemetry.send("bots.create", "2xx")
+    assert captured == []
+
+
+def test_send_posts_after_a_client_opts_in(captured):
+    make_client(telemetry=True)
+    _telemetry.send("bots.create", "2xx")
+    assert len(captured) == 1 and captured[0]["properties"]["method"] == "bots.create"
+
+
+def test_send_posts_with_the_env_var(captured, monkeypatch):
+    monkeypatch.setenv("MEETSTREAM_TELEMETRY", "1")
+    _telemetry.send("bots.create", "2xx")
+    assert len(captured) == 1
+
+
+def test_send_is_off_under_test_runners_and_ci(captured, monkeypatch):
+    monkeypatch.setenv("MEETSTREAM_TELEMETRY", "1")
+    # pytest is loaded here, so without the test flag nothing is sent.
+    monkeypatch.delenv("MEETSTREAM_TELEMETRY_TEST")
+    _telemetry.send("bots.create", "2xx")
+    assert captured == [] and _telemetry.enabled(True) is False
+    # Outside a test run, CI=true alone also keeps it off.
+    monkeypatch.setattr(_telemetry, "_TEST_MODULES", ())
+    monkeypatch.delenv("PYTEST_CURRENT_TEST", raising=False)
+    monkeypatch.delenv("CI", raising=False)
+    assert _telemetry.enabled(True) is True
+    monkeypatch.setenv("CI", "true")
+    assert _telemetry.enabled(True) is False
+    # A fuzz runner counts as a test run.
+    monkeypatch.delenv("CI")
+    monkeypatch.setattr(_telemetry, "_TEST_MODULES", ("atheris", "sys"))
+    assert _telemetry.enabled(True) is False
+

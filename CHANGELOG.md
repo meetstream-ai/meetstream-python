@@ -2,7 +2,12 @@
 
 All notable changes to `meetstream-sdk`.
 
-## Unreleased
+## 1.6.2 (2026-12-11)
+
+### Fixed
+
+- `meetstream._telemetry.send()` sent an event whenever it was called, even with telemetry off. A tool that imported the package and called it with made-up values put 34 junk `sdk_request` events in our analytics on 3 and 9 December. `send()` now sends nothing unless telemetry is on (`MEETSTREAM_TELEMETRY=1` or a client built with `telemetry=True`). No API call was ever affected.
+- Telemetry stays off under test and fuzz runners (`pytest`, `hypothesis`, `atheris`) and when `CI` is set, even when turned on. Set `MEETSTREAM_TELEMETRY_TEST=1` to test the sender itself.
 
 ### Changed
 
