@@ -135,18 +135,19 @@ class MeetStream:
         )
         # Off unless turned on; when off, resources are not wrapped.
         on = _telemetry.enabled(telemetry)
-        self.bots = _telemetry.track(Bots(self.http), "bots", on)
-        self.transcripts = _telemetry.track(Transcripts(self.http), "transcripts", on)
-        self.calendar = _telemetry.track(Calendar(self.http), "calendar", on)
-        self.mia = _telemetry.track(Mia(self.http), "mia", on)
-        self.google_logins = _telemetry.track(GoogleLogins(self.http), "google_logins", on)
-        self.teams_logins = _telemetry.track(TeamsLogins(self.http), "teams_logins", on)
-        self.zoom = _telemetry.track(Zoom(self.http), "zoom", on)
-        self.storage = _telemetry.track(Storage(self.http), "storage", on)
-        self.zoom_rtms = _telemetry.track(ZoomRtms(self.http), "zoom_rtms", on)
+        trace = _telemetry.new_trace_id() if on else ""
+        self.bots = _telemetry.track(Bots(self.http), "bots", on, trace)
+        self.transcripts = _telemetry.track(Transcripts(self.http), "transcripts", on, trace)
+        self.calendar = _telemetry.track(Calendar(self.http), "calendar", on, trace)
+        self.mia = _telemetry.track(Mia(self.http), "mia", on, trace)
+        self.google_logins = _telemetry.track(GoogleLogins(self.http), "google_logins", on, trace)
+        self.teams_logins = _telemetry.track(TeamsLogins(self.http), "teams_logins", on, trace)
+        self.zoom = _telemetry.track(Zoom(self.http), "zoom", on, trace)
+        self.storage = _telemetry.track(Storage(self.http), "storage", on, trace)
+        self.zoom_rtms = _telemetry.track(ZoomRtms(self.http), "zoom_rtms", on, trace)
         # Deprecated alias of zoom_rtms: same /zoom_rtms routes, warns on every call.
-        self.meeting_direct_connect = _telemetry.track(MeetingDirectConnect(self.http), "meeting_direct_connect", on)
-        self.billing = _telemetry.track(Billing(self.http), "billing", on)
+        self.meeting_direct_connect = _telemetry.track(MeetingDirectConnect(self.http), "meeting_direct_connect", on, trace)
+        self.billing = _telemetry.track(Billing(self.http), "billing", on, trace)
 
     def close(self) -> None:
         self.http.close()
@@ -186,18 +187,19 @@ class AsyncMeetStream:
         )
         # Off unless turned on; when off, resources are not wrapped.
         on = _telemetry.enabled(telemetry)
-        self.bots = _telemetry.track(AsyncBots(self.http), "bots", on)
-        self.transcripts = _telemetry.track(AsyncTranscripts(self.http), "transcripts", on)
-        self.calendar = _telemetry.track(AsyncCalendar(self.http), "calendar", on)
-        self.mia = _telemetry.track(AsyncMia(self.http), "mia", on)
-        self.google_logins = _telemetry.track(AsyncGoogleLogins(self.http), "google_logins", on)
-        self.teams_logins = _telemetry.track(AsyncTeamsLogins(self.http), "teams_logins", on)
-        self.zoom = _telemetry.track(AsyncZoom(self.http), "zoom", on)
-        self.storage = _telemetry.track(AsyncStorage(self.http), "storage", on)
-        self.zoom_rtms = _telemetry.track(AsyncZoomRtms(self.http), "zoom_rtms", on)
+        trace = _telemetry.new_trace_id() if on else ""
+        self.bots = _telemetry.track(AsyncBots(self.http), "bots", on, trace)
+        self.transcripts = _telemetry.track(AsyncTranscripts(self.http), "transcripts", on, trace)
+        self.calendar = _telemetry.track(AsyncCalendar(self.http), "calendar", on, trace)
+        self.mia = _telemetry.track(AsyncMia(self.http), "mia", on, trace)
+        self.google_logins = _telemetry.track(AsyncGoogleLogins(self.http), "google_logins", on, trace)
+        self.teams_logins = _telemetry.track(AsyncTeamsLogins(self.http), "teams_logins", on, trace)
+        self.zoom = _telemetry.track(AsyncZoom(self.http), "zoom", on, trace)
+        self.storage = _telemetry.track(AsyncStorage(self.http), "storage", on, trace)
+        self.zoom_rtms = _telemetry.track(AsyncZoomRtms(self.http), "zoom_rtms", on, trace)
         # Deprecated alias of zoom_rtms: same /zoom_rtms routes, warns on every call.
-        self.meeting_direct_connect = _telemetry.track(AsyncMeetingDirectConnect(self.http), "meeting_direct_connect", on)
-        self.billing = _telemetry.track(AsyncBilling(self.http), "billing", on)
+        self.meeting_direct_connect = _telemetry.track(AsyncMeetingDirectConnect(self.http), "meeting_direct_connect", on, trace)
+        self.billing = _telemetry.track(AsyncBilling(self.http), "billing", on, trace)
 
     async def aclose(self) -> None:
         await self.http.aclose()

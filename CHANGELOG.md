@@ -2,6 +2,12 @@
 
 All notable changes to `meetstream-sdk`.
 
+## Unreleased
+
+### Changed
+
+- Opt-in telemetry (still off by default): every `sdk_request` property is checked against a fixed allow-list before sending. `method` is always an SDK method name or `other`, never an attribute name or caller input; `status_class` is one of `2xx`, `3xx`, `4xx`, `5xx`, `network`, `timeout` or `unknown`. Events now also carry `ok`, `error_type`, `http_status`, `duration_ms` and a per-client random `trace_id`, and network and timeout failures are recorded. Nothing else is sent (MS-2675).
+
 ## 1.6.1 (2026-12-11)
 
 ### Changed

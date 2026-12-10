@@ -22,6 +22,7 @@ from ._errors import ConnectionError as MSConnectionError
 from ._errors import MeetStreamError
 from ._errors import TimeoutError as MSTimeoutError
 from ._errors import error_for_status
+from ._telemetry import note_status
 from ._version import __version__
 
 DEFAULT_BASE_URL = "https://api.meetstream.ai/api/v1"
@@ -150,6 +151,7 @@ class BaseTransport:
         """
         parsed = self._parse(response)
         status = response.status_code
+        note_status(status)  # no-op unless a telemetry-tracked call is running
 
         if status != 202 and (response.is_success or status == 507):
             return parsed
