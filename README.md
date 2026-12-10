@@ -358,7 +358,7 @@ meetstream.bots.create({"meeting_link": link, "storage_id": "eu-archive"})
 
 `meetstream.zoom_rtms` calls `/api/v1/zoom_rtms` (`create`, `get`, `leave`, sync and async). A session is a bot with `platform: "ZoomRTMS"`, so `bots.*` and `transcripts.*` reads work with its `bot_id`; it is receive-only, so commands, chat and images answer 400 with code `unsupported_on_zoom_rtms`. Type hints: `meetstream.types.ZoomRtmsStartParams` and `ZoomRtmsSession`.
 
-`meetstream.meeting_direct_connect` (formerly "Meeting Direct Connect") is a deprecated alias of `meetstream.zoom_rtms`. It calls the same `/api/v1/zoom_rtms` routes and emits `DeprecationWarning`. Rename it to `zoom_rtms` in your code; the alias will be removed in a future major version.
+`meetstream.meeting_direct_connect` is a deprecated alias of `meetstream.zoom_rtms`. It calls the same `/api/v1/zoom_rtms` routes and emits `DeprecationWarning`. Rename it to `zoom_rtms` in your code; the alias will be removed in a future major version.
 
 Teams setup (dedicated Microsoft 365 tenant, account requirements, errors): [Teams signed-in bots guide](https://docs.meetstream.ai/guides/app-integrations/teams-signed-in-bots).
 

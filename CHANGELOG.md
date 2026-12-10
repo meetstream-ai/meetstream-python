@@ -2,6 +2,12 @@
 
 All notable changes to `meetstream-sdk`.
 
+## 1.6.1 (2026-12-11)
+
+### Changed
+
+- README and changelog wording only. No code change.
+
 ## 1.6.0 (2026-12-08)
 
 ### Added
@@ -11,7 +17,7 @@ All notable changes to `meetstream-sdk`.
 
 ### Deprecated
 
-- `meeting_direct_connect` (formerly "Meeting Direct Connect"). It is now an alias of `zoom_rtms`: it calls the new `/api/v1/zoom_rtms` routes instead of the deprecated `/api/v1/meeting_direct_connect` routes, and every call emits `DeprecationWarning`. Same methods, arguments and return values, so existing code keeps working. `MeetingDirectConnect` and `AsyncMeetingDirectConnect` stay importable. Rename to `zoom_rtms`; the alias will be removed in a future major version.
+- `meeting_direct_connect`. It is now an alias of `zoom_rtms`: it calls the new `/api/v1/zoom_rtms` routes instead of the deprecated `/api/v1/meeting_direct_connect` routes, and every call emits `DeprecationWarning`. Same methods, arguments and return values, so existing code keeps working. `MeetingDirectConnect` and `AsyncMeetingDirectConnect` stay importable. Rename to `zoom_rtms`; the alias will be removed in a future major version.
 
 ## 1.5.1 (2026-12-03)
 
